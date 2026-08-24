@@ -28,6 +28,8 @@ jobs:
         run: |
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             echo "Release $GITHUB_REF_NAME 已存在，跳过创建"
+            # 防御：若历史遗留的 Release 仍是草稿，转为正式发布，避免产物挂在草稿上不可见
+            gh api -X PATCH "repos/${{ github.repository }}/releases/tags/$GITHUB_REF_NAME" -f draft=false >/dev/null
           else
             gh release create "$GITHUB_REF_NAME" \
               --title "恒时工作总台 $GITHUB_REF_NAME" \
