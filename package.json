@@ -94,7 +94,8 @@
     "publish": {
       "provider": "github",
       "owner": "ruiweitang",
-      "repo": "hengshi-app"
+      "repo": "hengshi-app",
+      "releaseType": "release"
     }
   }
 }

@@ -26,10 +26,14 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "$GITHUB_REF_NAME" \
-            --title "恒时工作总台 $GITHUB_REF_NAME" \
-            --notes "四平台安装包：macOS arm64 / macOS x64 / Windows x64 / Windows ia32" \
-            --verify-tag
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "Release $GITHUB_REF_NAME 已存在，跳过创建"
+          else
+            gh release create "$GITHUB_REF_NAME" \
+              --title "恒时工作总台 $GITHUB_REF_NAME" \
+              --notes "四平台安装包：macOS arm64 / macOS x64 / Windows x64 / Windows ia32" \
+              --verify-tag
+          fi
 
   # macOS：一次构建产出 arm64 + x64 两个 dmg
   release-mac:
