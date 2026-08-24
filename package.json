@@ -1,0 +1,99 @@
+{
+  "name": "hengshi-workstation",
+  "version": "1.0.0",
+  "description": "恒时工作总台 —— All in One 汇总多个恒时优云服 Web 端页面的快捷操作桌面软件",
+  "main": "main.js",
+  "author": "HengShi",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder",
+    "dist:mac-arm": "electron-builder --mac --arm64",
+    "dist:mac-x64": "electron-builder --mac --x64",
+    "dist:win-x64": "electron-builder --win --x64",
+    "dist:win-ia32": "electron-builder --win --ia32",
+    "dist:all": "electron-builder --mac --win --x64 --arm64 --ia32"
+  },
+  "devDependencies": {
+    "electron": "^43.4.1",
+    "electron-builder": "^26.0.12"
+  },
+  "build": {
+    "appId": "com.hengshi.workstation",
+    "productName": "恒时工作总台",
+    "directories": {
+      "buildResources": "build",
+      "output": "release"
+    },
+    "files": [
+      "main.js",
+      "config-store.js",
+      "accounts-store.js",
+      "preload.js",
+      "settings.html",
+      "settings.js",
+      "settings-preload.js",
+      "ui/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "assets/app-icons",
+        "to": "app-icons"
+      },
+      {
+        "from": "build/trayTemplate.png",
+        "to": "trayTemplate.png"
+      },
+      {
+        "from": "build/trayTemplate@2x.png",
+        "to": "trayTemplate@2x.png"
+      },
+      {
+        "from": "build/tray.ico",
+        "to": "tray.ico"
+      }
+    ],
+    "mac": {
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        }
+      ],
+      "category": "public.app-category.productivity",
+      "identity": "-",
+      "hardenedRuntime": false,
+      "icon": "build/icon.icns"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64",
+            "ia32"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "恒时工作总台"
+    },
+    "publish": {
+      "provider": "github",
+      "owner": "hengshi",
+      "repo": "hengshi-workstation"
+    }
+  }
+}

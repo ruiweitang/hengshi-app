@@ -1,0 +1,220 @@
+/**
+ * drawer.css
+ * 应用抽屉样式。
+ * 深浅色自适应（F2.3）：通过 CSS 变量定义两套主题，
+ * 由主进程根据 nativeTheme 切换 body 上的 data-theme 属性。
+ */
+
+:root {
+  --drawer-width-collapsed: 56px;
+  --drawer-width-expanded: 220px;
+}
+
+/* 浅色主题（默认） */
+body, body[data-theme="light"] {
+  --bg: #f5f6f8;
+  --bg-hover: #e8eaee;
+  --bg-active: #dce6f5;
+  --border: #e2e5ea;
+  --text: #2b2f36;
+  --text-muted: #6b7280;
+  --accent: #2f6fed;
+}
+
+/* 深色主题 */
+body[data-theme="dark"] {
+  --bg: #202225;
+  --bg-hover: #2b2e33;
+  --bg-active: #31415c;
+  --border: #33363c;
+  --text: #e8eaed;
+  --text-muted: #9aa0a8;
+  --accent: #6c9eff;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-size: 13px;
+  user-select: none;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.drawer {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border-right: 1px solid var(--border);
+  padding: 8px;
+}
+
+/* 开合箭头按钮（F2.1） */
+.toggle-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: 0 auto 4px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.toggle-btn:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+/* 收起状态：箭头旋转 180° 指向展开方向 */
+body.collapsed .toggle-btn svg {
+  transform: rotate(180deg);
+}
+
+.toggle-btn svg {
+  transition: transform 0.2s ease;
+}
+
+/* 品牌区 */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 4px 10px;
+  overflow: hidden;
+}
+
+.brand-mark {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-left: 4px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, var(--accent), #6a5acd);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.brand-name {
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 1;
+  transition: opacity 0.15s ease;
+}
+
+body.collapsed .brand-name {
+  opacity: 0;
+  width: 0;
+}
+
+/* 应用列表（F2.2/F2.4） */
+.app-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.app-list::-webkit-scrollbar {
+  width: 4px;
+}
+
+.app-list::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 2px;
+}
+
+.app-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 6px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s ease;
+}
+
+.app-item:hover {
+  background: var(--bg-hover);
+}
+
+.app-item.active {
+  background: var(--bg-active);
+}
+
+/* 应用图标：SVG 渲染清晰无失真（F2.2） */
+.app-icon {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin-left: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app-icon img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
+  border-radius: 6px;
+}
+
+.app-name {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 1;
+  transition: opacity 0.15s ease;
+}
+
+/* 收起态：仅显示图标，隐藏名称（F2.1） */
+body.collapsed .app-name {
+  opacity: 0;
+  width: 0;
+}
+
+.spacer {
+  flex: 1;
+}
+
+/* 底部设置入口 */
+.settings-item {
+  color: var(--text-muted);
+}
+
+.settings-item:hover {
+  color: var(--text);
+}
+
+.settings-item .app-icon svg {
+  width: 20px;
+  height: 20px;
+}

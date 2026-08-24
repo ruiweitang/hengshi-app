@@ -1,0 +1,58 @@
+# 恒时工作总台 —— 多平台发布流水线
+# 触发方式：推送 v* tag（如 git tag v1.0.0 && git push origin v1.0.0）
+# 产物：
+#   - macOS arm64（M 系列）/ macOS x64（Intel）dmg  → macos runner
+#   - Windows x64 / Windows ia32（32 位）NSIS 安装包 → windows runner
+# 全部上传至 GitHub Releases（使用 Actions 内置 GITHUB_TOKEN，无需配置 Secret）
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  # macOS：一次构建产出 arm64 + x64 两个 dmg
+  release-mac:
+    runs-on: macos-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: 安装依赖
+        run: npm ci || npm install
+
+      - name: 构建并发布（macOS x64 + arm64）
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npx electron-builder --mac --x64 --arm64 --publish always
+
+  # Windows：一次构建产出 x64 + ia32 两个 NSIS 安装包
+  release-win:
+    runs-on: windows-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: 安装依赖
+        run: npm ci || npm install
+
+      - name: 构建并发布（Windows x64 + ia32）
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npx electron-builder --win --x64 --ia32 --publish always

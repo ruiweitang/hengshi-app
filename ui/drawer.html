@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; img-src 'self' file: data:; style-src 'self'" />
+  <title>应用抽屉</title>
+  <link rel="stylesheet" href="drawer.css" />
+</head>
+<body>
+  <div class="drawer" id="drawer">
+    <!-- 顶部：开合箭头按钮（F2.1） -->
+    <button class="toggle-btn" id="toggleBtn" title="展开/收起抽屉" aria-label="展开或收起抽屉">
+      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+        <path id="toggleArrow" d="M6 3 L11 8 L6 13" fill="none"
+              stroke="currentColor" stroke-width="1.8"
+              stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+    </button>
+
+    <!-- 品牌标识 -->
+    <div class="brand" id="brand" title="恒时工作总台">
+      <div class="brand-mark">恒</div>
+      <div class="brand-name">恒时工作总台</div>
+    </div>
+
+    <!-- 应用列表（F2.2/F2.4：SVG 图标、任意数量） -->
+    <div class="app-list" id="appList" role="list"></div>
+
+    <div class="spacer"></div>
+
+    <!-- 底部：设置入口（F2.5 管理入口） -->
+    <button class="app-item settings-item" id="settingsBtn" title="设置" aria-label="设置">
+      <span class="app-icon">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 .1-1 7.6 7.6 0 0 0-.1-1l2.1-1.6a.5.5 0 0 0 .1-.7l-2-3.5a.5.5 0 0 0-.6-.2l-2.5 1a7.3 7.3 0 0 0-1.7-1l-.4-2.7a.5.5 0 0 0-.5-.4h-4a.5.5 0 0 0-.5.4l-.4 2.7a7.3 7.3 0 0 0-1.7 1l-2.5-1a.5.5 0 0 0-.6.2l-2 3.5a.5.5 0 0 0 .1.7L4.5 11a7.6 7.6 0 0 0-.1 1 7.6 7.6 0 0 0 .1 1l-2.1 1.6a.5.5 0 0 0-.1.7l2 3.5c.1.2.4.3.6.2l2.5-1a7.3 7.3 0 0 0 1.7 1l.4 2.7c0 .2.2.4.5.4h4c.2 0 .5-.2.5-.4l.4-2.7a7.3 7.3 0 0 0 1.7-1l2.5 1c.2.1.5 0 .6-.2l2-3.5a.5.5 0 0 0-.1-.7L19.4 13zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/>
+        </svg>
+      </span>
+      <span class="app-name">设置</span>
+    </button>
+  </div>
+  <script src="drawer.js"></script>
+</body>
+</html>

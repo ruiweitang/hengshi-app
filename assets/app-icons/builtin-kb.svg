@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
+  <defs>
+    <linearGradient id="kbGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2f6fed"/>
+      <stop offset="1" stop-color="#6a5acd"/>
+    </linearGradient>
+  </defs>
+  <rect width="48" height="48" rx="12" fill="url(#kbGrad)"/>
+  <!-- 书本造型：知识库 -->
+  <path fill="#ffffff" d="M14 14h9a3 3 0 0 1 3 3v17a2.5 2.5 0 0 0-2-2.4H14a2 2 0 0 1-2-2V16a2 2 0 0 1 2-2z" opacity="0.95"/>
+  <path fill="#ffffff" d="M34 14h-9a3 3 0 0 0-3 3v17a2.5 2.5 0 0 1 2-2.4h10a2 2 0 0 0 2-2V16a2 2 0 0 0-2-2z" opacity="0.75"/>
+</svg>

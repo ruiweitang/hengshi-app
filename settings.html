@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; img-src 'self' file: data:; style-src 'self' 'unsafe-inline'" />
+  <title>恒时工作总台 - 设置</title>
+  <style>
+    /* 设置窗口样式：深浅色自适应（CSS 变量两套主题） */
+    :root {
+      --bg: #ffffff;
+      --bg-soft: #f5f6f8;
+      --border: #e2e5ea;
+      --text: #2b2f36;
+      --text-muted: #6b7280;
+      --accent: #2f6fed;
+      --danger: #d94a4a;
+    }
+    body[data-theme="dark"] {
+      --bg: #26282c;
+      --bg-soft: #2f3237;
+      --border: #3a3e45;
+      --text: #e8eaed;
+      --text-muted: #9aa0a8;
+      --accent: #6c9eff;
+      --danger: #ff7b72;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-size: 13px;
+      padding: 20px 24px;
+      user-select: none;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+    h1 { font-size: 17px; margin-bottom: 16px; }
+    h2 { font-size: 14px; margin: 18px 0 10px; }
+    .section {
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+
+    /* 应用列表 */
+    .app-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 4px;
+      border-bottom: 1px solid var(--border);
+    }
+    .app-row:last-child { border-bottom: none; }
+    .app-row img { width: 28px; height: 28px; border-radius: 6px; object-fit: contain; }
+    .app-row .info { flex: 1; min-width: 0; }
+    .app-row .name { font-weight: 600; }
+    .app-row .url {
+      color: var(--text-muted);
+      font-size: 12px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .tag-builtin {
+      flex: none;
+      font-size: 11px;
+      color: var(--accent);
+      border: 1px solid var(--accent);
+      border-radius: 4px;
+      padding: 1px 5px;
+    }
+    button {
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); color: var(--accent); }
+    button.danger:hover { border-color: var(--danger); color: var(--danger); }
+
+    /* 新增应用表单 */
+    .form-row { display: flex; gap: 8px; margin-top: 10px; }
+    .form-row input {
+      flex: 1;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 10px;
+      font-size: 13px;
+      outline: none;
+    }
+    .form-row input:focus { border-color: var(--accent); }
+    .form-row button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .form-row button.primary:hover { opacity: 0.9; color: #fff; }
+    .hint { color: var(--text-muted); font-size: 12px; margin-top: 6px; }
+    .error { color: var(--danger); font-size: 12px; margin-top: 6px; min-height: 14px; }
+
+    /* 开关 */
+    .switch-row { display: flex; align-items: center; justify-content: space-between; padding: 4px 0; }
+    .switch { position: relative; width: 40px; height: 22px; flex: none; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; inset: 0;
+      background: var(--border);
+      border-radius: 999px;
+      transition: background 0.2s ease;
+      cursor: pointer;
+    }
+    .slider::before {
+      content: "";
+      position: absolute;
+      width: 18px; height: 18px;
+      left: 2px; top: 2px;
+      background: #fff;
+      border-radius: 50%;
+      transition: transform 0.2s ease;
+    }
+    .switch input:checked + .slider { background: var(--accent); }
+    .switch input:checked + .slider::before { transform: translateX(18px); }
+
+    .about { color: var(--text-muted); font-size: 12px; line-height: 1.8; }
+  </style>
+</head>
+<body>
+  <h1>设置</h1>
+
+  <!-- 应用管理（F2.5/F2.6） -->
+  <h2>应用管理</h2>
+  <div class="section">
+    <div id="appList"></div>
+    <div class="form-row">
+      <input type="text" id="newAppName" placeholder="应用名称，如：恒时优云服" maxlength="30" />
+      <input type="text" id="newAppUrl" placeholder="应用地址，如：https://..." />
+      <button class="primary" id="addAppBtn">添加应用</button>
+    </div>
+    <div class="hint">支持添加任意数量的自定义应用；内置应用不可删除。点击「更换图标」可为应用替换图标，抽屉内即时生效。</div>
+    <div class="error" id="formError"></div>
+  </div>
+
+  <!-- 系统设置（F6.1） -->
+  <h2>系统</h2>
+  <div class="section">
+    <div class="switch-row">
+      <span>开机自动启动</span>
+      <label class="switch">
+        <input type="checkbox" id="autoStartSwitch" />
+        <span class="slider"></span>
+      </label>
+    </div>
+  </div>
+
+  <!-- 关于 -->
+  <h2>关于</h2>
+  <div class="section about">
+    <div>恒时工作总台</div>
+    <div>All in One 汇总多个恒时优云服 Web 端页面的快捷操作软件</div>
+    <div id="versionText">版本：-</div>
+  </div>
+
+  <script src="settings.js"></script>
+</body>
+</html>
