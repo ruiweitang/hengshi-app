@@ -1,5 +1,5 @@
 # 恒时工作总台 —— 多平台发布流水线
-# 触发方式：推送 v* tag（如 git tag v1.0.0 && git push origin v1.0.0）
+# 触发方式：推送 v* tag（如 git tag v1.0.0 && git push github v1.0.0）
 # 产物：
 #   - macOS arm64（M 系列）/ macOS x64（Intel）dmg  → macos runner
 #   - Windows x64 / Windows ia32（32 位）NSIS 安装包 → windows runner
@@ -15,8 +15,25 @@ permissions:
   contents: write
 
 jobs:
+  # 前置任务：先创建正式的 Release，避免两个构建任务并发创建出草稿
+  prepare-release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 创建 Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "恒时工作总台 $GITHUB_REF_NAME" \
+            --notes "四平台安装包：macOS arm64 / macOS x64 / Windows x64 / Windows ia32" \
+            --verify-tag
+
   # macOS：一次构建产出 arm64 + x64 两个 dmg
   release-mac:
+    needs: prepare-release
     runs-on: macos-latest
     steps:
       - name: 检出代码
@@ -25,7 +42,7 @@ jobs:
       - name: 安装 Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: 安装依赖
@@ -38,6 +55,7 @@ jobs:
 
   # Windows：一次构建产出 x64 + ia32 两个 NSIS 安装包
   release-win:
+    needs: prepare-release
     runs-on: windows-latest
     steps:
       - name: 检出代码
@@ -46,7 +64,7 @@ jobs:
       - name: 安装 Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: 安装依赖
