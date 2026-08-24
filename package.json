@@ -92,8 +92,8 @@
     },
     "publish": {
       "provider": "github",
-      "owner": "hengshi",
-      "repo": "hengshi-workstation"
+      "owner": "ruiweitang",
+      "repo": "hengshi-app"
     }
   }
 }
