@@ -1,6 +1,6 @@
 {
   "name": "hengshi-workstation",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "恒时工作总台 —— All in One 汇总多个恒时优云服 Web 端页面的快捷操作桌面软件",
   "main": "main.js",
   "author": "HengShi",
@@ -44,12 +44,12 @@
         "to": "app-icons"
       },
       {
-        "from": "build/trayTemplate.png",
-        "to": "trayTemplate.png"
+        "from": "build/tray.png",
+        "to": "tray.png"
       },
       {
-        "from": "build/trayTemplate@2x.png",
-        "to": "trayTemplate@2x.png"
+        "from": "build/tray@2x.png",
+        "to": "tray@2x.png"
       },
       {
         "from": "build/tray.ico",

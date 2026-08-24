@@ -10,6 +10,7 @@
 
 const appListEl = document.getElementById('appList');
 const toggleBtn = document.getElementById('toggleBtn');
+const addAppBtn = document.getElementById('addAppBtn');
 const settingsBtn = document.getElementById('settingsBtn');
 
 /** 当前激活的应用 id（用于高亮） */
@@ -107,6 +108,11 @@ async function init() {
   toggleBtn.addEventListener('click', async () => {
     const expanded = await window.drawerAPI.toggle();
     applyExpanded(expanded);
+  });
+
+  // 添加应用入口：打开设置页进行应用管理
+  addAppBtn.addEventListener('click', () => {
+    window.drawerAPI.openSettings();
   });
 
   // 设置入口（F2.5）

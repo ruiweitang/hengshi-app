@@ -63,6 +63,8 @@ let panelOpen = false;
 let loginFormPresent = false;
 /** 是否已绑定过全局事件 */
 let globalListenersBound = false;
+/** 登录表单上跟踪到的最近用户名（手动输入与自动填充实时记录，登录成功时据此上报记忆） */
+let trackedUsername = '';
 
 /**
  * 判断元素当前是否可见（非 display:none / visibility:hidden，且有尺寸）。
@@ -268,6 +270,22 @@ async function switchToAccount(account) {
 }
 
 /**
+ * 托盘菜单「切换账号」同站填充：主进程通知填充指定用户名。
+ * 仅当页面存在登录表单（密码框）时生效：填充用户名、记录跟踪值并聚焦密码框。
+ */
+ipcRenderer.on('account:fill-username', (_e, username) => {
+  if (!username) return;
+  const passwordInput = findPasswordInputs()[0];
+  if (!passwordInput) return;
+  const usernameInput = findUsernameInput(passwordInput);
+  if (usernameInput) {
+    setNativeValue(usernameInput, username);
+    trackedUsername = username;
+  }
+  passwordInput.focus();
+});
+
+/**
  * 创建/确保账号切换浮层存在。
  */
 function ensureAccountPanel() {
@@ -316,39 +334,62 @@ function removeAccountPanel() {
 /* ------------------------------------------------------------------ */
 
 /**
- * 处理检测到的密码输入框：自动填充上次账号用户名（F3.3）。
- * 用户名框为空时才填充，避免覆盖用户正在输入的内容。
+ * 处理检测到的密码输入框：
+ * 1. 为其用户名框绑定输入跟踪（实时记录最近用户名，供登录成功时上报）；
+ * 2. 用户名框为空时自动填充已记忆的用户名（F3.3）。
+ * 以用户名框上的 hsTracked 标记防止重复绑定；
+ * 回填在「新表单会话」或「用户名框首次出现」时触发，
+ * 修复 SPA 退出登录后复用旧元素导致不再回填的问题。
  * @param {HTMLInputElement} passwordInput 密码输入框
+ * @param {boolean} isNewSession 是否为新的登录表单会话（密码框由无到有）
  */
-async function handleLoginForm(passwordInput) {
-  if (passwordInput.dataset.hsHandled === '1') return;
-  passwordInput.dataset.hsHandled = '1';
-
+async function handleLoginForm(passwordInput, isNewSession) {
   const usernameInput = findUsernameInput(passwordInput);
-  if (usernameInput && !usernameInput.value) {
+  if (!usernameInput) return;
+
+  // 首次见到该用户名框：绑定输入跟踪（setNativeValue 派发的 input 事件同样会被记录）
+  let justBound = false;
+  if (usernameInput.dataset.hsTracked !== '1') {
+    justBound = true;
+    usernameInput.dataset.hsTracked = '1';
+    usernameInput.addEventListener('input', () => {
+      trackedUsername = usernameInput.value.trim();
+    });
+    if (usernameInput.value) trackedUsername = usernameInput.value.trim();
+  }
+
+  // 回填时机：新表单会话（含退出登录后表单重现）或用户名框延迟渲染首次出现；
+  // 仅空值时填充，避免覆盖用户正在输入的内容
+  if ((isNewSession || justBound) && !usernameInput.value) {
     const last = await accountAPI.getLastForOrigin(CURRENT_ORIGIN);
     // 再次确认仍为空（异步返回期间用户可能已开始输入）
     if (last && last.username && !usernameInput.value) {
       setNativeValue(usernameInput, last.username);
+      trackedUsername = last.username;
     }
   }
 }
 
 /**
- * 周期性检测登录表单：发现密码框则触发自动填充并显示切换浮层；
- * 登录成功（密码框消失）后移除浮层。
+ * 周期性检测登录表单：发现密码框则触发跟踪绑定、自动填充并显示切换浮层；
+ * 密码框消失（登录成功）后移除浮层并上报跟踪到的用户名，确保账号必被记忆。
  */
 async function detectLoginForm() {
   const passwordInputs = findPasswordInputs();
   if (passwordInputs.length > 0) {
+    const isNewSession = !loginFormPresent;
     loginFormPresent = true;
     for (const input of passwordInputs) {
-      await handleLoginForm(input);
+      await handleLoginForm(input, isNewSession);
     }
     ensureAccountPanel();
   } else if (loginFormPresent) {
     loginFormPresent = false;
     removeAccountPanel();
+    // 登录成功兜底上报（F3.2）：SPA 登录可能不触发 submit/click 捕获，此处保证记忆
+    if (trackedUsername) {
+      accountAPI.reportLogin(CURRENT_ORIGIN, trackedUsername);
+    }
   }
 }
 

@@ -9,25 +9,38 @@
 </head>
 <body>
   <div class="drawer" id="drawer">
-    <!-- 顶部：开合箭头按钮（F2.1） -->
-    <button class="toggle-btn" id="toggleBtn" title="展开/收起抽屉" aria-label="展开或收起抽屉">
-      <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-        <path id="toggleArrow" d="M6 3 L11 8 L6 13" fill="none"
-              stroke="currentColor" stroke-width="1.8"
-              stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-    </button>
-
-    <!-- 品牌标识 -->
-    <div class="brand" id="brand" title="恒时工作总台">
-      <div class="brand-mark">恒</div>
-      <div class="brand-name">恒时工作总台</div>
+    <!-- 顶部品牌栏：左侧品牌标识，右侧开合箭头按钮（F2.1） -->
+    <div class="drawer-header">
+      <div class="brand" id="brand" title="恒时工作总台">
+        <div class="brand-mark">恒</div>
+        <div class="brand-name">恒时工作总台</div>
+      </div>
+      <button class="toggle-btn" id="toggleBtn" title="展开/收起抽屉" aria-label="展开或收起抽屉">
+        <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+          <path id="toggleArrow" d="M10 3 L5 8 L10 13" fill="none"
+                stroke="currentColor" stroke-width="1.8"
+                stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </button>
     </div>
+    <div class="drawer-divider" aria-hidden="true"></div>
 
     <!-- 应用列表（F2.2/F2.4：SVG 图标、任意数量） -->
     <div class="app-list" id="appList" role="list"></div>
 
     <div class="spacer"></div>
+
+    <div class="drawer-divider bottom" aria-hidden="true"></div>
+
+    <!-- 底部：添加应用入口（打开设置页的应用管理） -->
+    <button class="app-item add-item" id="addAppBtn" title="添加应用" aria-label="添加应用">
+      <span class="app-icon">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path fill="currentColor" d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/>
+        </svg>
+      </span>
+      <span class="app-name">添加应用</span>
+    </button>
 
     <!-- 底部：设置入口（F2.5 管理入口） -->
     <button class="app-item settings-item" id="settingsBtn" title="设置" aria-label="设置">

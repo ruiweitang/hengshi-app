@@ -60,14 +60,32 @@ body {
   padding: 8px;
 }
 
+/* 顶部品牌栏：品牌标识居左、开合箭头居右 */
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 4px 4px 8px;
+}
+
+/* 收起状态：隐藏品牌标识，箭头按钮居中 */
+body.collapsed .drawer-header {
+  justify-content: center;
+}
+
+body.collapsed .brand {
+  display: none;
+}
+
 /* 开合箭头按钮（F2.1） */
 .toggle-btn {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex: none;
   width: 32px;
   height: 32px;
-  margin: 0 auto 4px;
   border: none;
   border-radius: 8px;
   background: transparent;
@@ -95,7 +113,7 @@ body.collapsed .toggle-btn svg {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 4px 10px;
+  padding: 0 0 0 4px;
   overflow: hidden;
 }
 
@@ -121,9 +139,16 @@ body.collapsed .toggle-btn svg {
   transition: opacity 0.15s ease;
 }
 
-body.collapsed .brand-name {
-  opacity: 0;
-  width: 0;
+/* 分隔线：头部下方与底部操作区上方 */
+.drawer-divider {
+  flex: none;
+  height: 1px;
+  margin: 0 6px 8px;
+  background: var(--border);
+}
+
+.drawer-divider.bottom {
+  margin: 0 6px 4px;
 }
 
 /* 应用列表（F2.2/F2.4） */
@@ -205,15 +230,18 @@ body.collapsed .app-name {
   flex: 1;
 }
 
-/* 底部设置入口 */
+/* 底部添加应用 / 设置入口 */
+.add-item,
 .settings-item {
   color: var(--text-muted);
 }
 
+.add-item:hover,
 .settings-item:hover {
   color: var(--text);
 }
 
+.add-item .app-icon svg,
 .settings-item .app-icon svg {
   width: 20px;
   height: 20px;

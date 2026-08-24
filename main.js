@@ -5,7 +5,7 @@
  * 职责：
  * 1. 窗口管理：主窗口（本地壳 + WebContentsView 承载远程应用）、窗口状态记忆
  * 2. 应用抽屉：左侧导航视图，开合状态记忆、深浅色自适应
- * 3. 系统托盘：左键唤回 + 右键菜单（应用切换 / 设置 / 退出）
+ * 3. 系统托盘：左键唤回 + 右键菜单（显示主窗口 / 切换应用 / 切换账号 / 设置 / 检查更新 / 开机自启 / 退出）
  * 4. 单实例锁、开机自启、退出清理
  * 5. 本地配置读写（应用列表、账号、窗口状态）与 IPC 服务端
  * 6. 纯 IP / 自签名证书免安全提示
@@ -19,6 +19,7 @@ const {
   Menu,
   MenuItem,
   nativeTheme,
+  nativeImage,
   ipcMain,
   shell,
   session,
@@ -64,7 +65,8 @@ app.commandLine.appendSwitch('ignore-certificate-errors');
 
 /**
  * 获取托盘图标文件路径。
- * macOS 使用模板图标（黑色+透明），Windows 使用 ico。
+ * macOS 使用彩色 logo 图标（tray@2x.png 优先，144dpi 保证 Retina 清晰），Windows 使用 ico。
+ * 注意：文件名不可包含 "Template"，否则 Electron 会按模板图渲染为单色黑。
  * @returns {string} 托盘图标绝对路径
  */
 function getTrayIconPath() {
@@ -72,13 +74,44 @@ function getTrayIconPath() {
     const base = app.isPackaged
       ? process.resourcesPath
       : path.join(__dirname, 'build');
-    // Retina 屏优先使用 @2x 模板图标（黑色+透明，自动适配深浅菜单栏）
-    const at2x = path.join(base, 'trayTemplate@2x.png');
-    return fs.existsSync(at2x) ? at2x : path.join(base, 'trayTemplate.png');
+    // Retina 屏优先使用 @2x 彩色图标
+    const at2x = path.join(base, 'tray@2x.png');
+    return fs.existsSync(at2x) ? at2x : path.join(base, 'tray.png');
   }
   return app.isPackaged
     ? path.join(process.resourcesPath, 'tray.ico')
     : path.join(__dirname, 'build', 'tray.ico');
+}
+
+/**
+ * 从地址中提取主机标识（展示与同站判断用）。
+ * @param {string} address 站点 origin 或 URL
+ * @returns {string} 主机标识，解析失败时返回原串
+ */
+function hostOfAddress(address) {
+  try {
+    return new URL(address).host || address;
+  } catch (_e) {
+    return address;
+  }
+}
+
+/**
+ * 托盘菜单「切换账号」入口：
+ * - 与当前激活应用同站：通知页面填充指定用户名并聚焦密码框；
+ * - 跨站：让当前激活应用视图跳转目标地址（页面侧自动填充逻辑会接管）。
+ * @param {Object} account 账号记录 {address, username}
+ */
+function switchToAccountFromTray(account) {
+  const activeApp = config.apps.find((a) => a.id === activeAppId);
+  const view = activeAppId ? appViews.get(activeAppId) : null;
+  if (!activeApp || !view) return;
+  showMainWindow();
+  if (hostOfAddress(activeApp.url) === hostOfAddress(account.address)) {
+    view.webContents.send('account:fill-username', account.username);
+  } else {
+    view.webContents.loadURL(account.address);
+  }
 }
 
 /**
@@ -311,11 +344,23 @@ function showMainWindow() {
 /* ------------------------------------------------------------------ */
 
 /**
- * 构建托盘右键菜单：应用切换列表 + 设置 + 退出。
+ * 构建托盘右键菜单（参考云翰智链布局）：
+ * 显示主窗口 / 切换应用 / 切换账号 / 设置 / 检查更新 / 开机自启 / 退出并注销。
+ * 每次右键时重建，保证应用列表、账号列表、勾选状态实时最新。
  * @returns {Menu} 托盘菜单
  */
 function buildTrayMenu() {
   const menu = new Menu();
+
+  // 显示主窗口
+  menu.append(
+    new MenuItem({
+      label: '显示主窗口',
+      click: () => showMainWindow()
+    })
+  );
+
+  // 切换应用（radio 子菜单，勾选当前激活应用）
   const appSubmenu = new Menu();
   for (const appItem of config.apps) {
     appSubmenu.append(
@@ -336,23 +381,75 @@ function buildTrayMenu() {
       submenu: appSubmenu
     })
   );
-  menu.append(new MenuItem({ type: 'separator' }));
+
+  // 切换账号（记忆账号子菜单，无账号时显示禁用占位项）
+  const accountSubmenu = new Menu();
+  const accounts = accountsStore.getAccounts();
+  if (!accounts || accounts.length === 0) {
+    accountSubmenu.append(
+      new MenuItem({ label: '暂无记忆账号', enabled: false })
+    );
+  } else {
+    for (const account of accounts) {
+      accountSubmenu.append(
+        new MenuItem({
+          label: `${account.username}（${hostOfAddress(account.address)}）`,
+          click: () => switchToAccountFromTray(account)
+        })
+      );
+    }
+  }
   menu.append(
     new MenuItem({
-      label: '显示主窗口',
-      click: () => showMainWindow()
+      label: '切换账号',
+      submenu: accountSubmenu
     })
   );
+
+  // 设置
   menu.append(
     new MenuItem({
       label: '设置',
       click: () => openSettingsWindow()
     })
   );
+
   menu.append(new MenuItem({ type: 'separator' }));
+
+  // 检查更新：打开 GitHub Releases 发布页
   menu.append(
     new MenuItem({
-      label: '退出 恒时工作总台',
+      label: '检查更新',
+      click: () => {
+        shell.openExternal('https://github.com/ruiweitang/hengshi-app/releases');
+      }
+    })
+  );
+
+  // 开机自启（checkbox，持久化并同步系统登录项）
+  menu.append(
+    new MenuItem({
+      label: '开机自启',
+      type: 'checkbox',
+      checked: !!config.openAtLogin,
+      click: (item) => {
+        config.openAtLogin = !!item.checked;
+        configStore.saveConfig(config);
+        try {
+          app.setLoginItemSettings({ openAtLogin: config.openAtLogin });
+        } catch (err) {
+          console.error('[main] 设置开机自启失败:', err);
+        }
+      }
+    })
+  );
+
+  menu.append(new MenuItem({ type: 'separator' }));
+
+  // 退出并注销（退出时清除登录态，下次启动需重新登录）
+  menu.append(
+    new MenuItem({
+      label: '退出并注销',
       click: () => {
         isQuitting = true;
         app.quit();
@@ -367,12 +464,26 @@ function buildTrayMenu() {
  * 避免 macOS 上左键也弹菜单的问题）。
  */
 function createTray() {
-  tray = new Tray(getTrayIconPath());
+  const iconPath = getTrayIconPath();
+  const icon = nativeImage.createFromPath(iconPath);
+  // 临时诊断日志：排查菜单栏托盘图标不显示问题，定位后移除
+  console.log('[tray] icon path:', iconPath,
+    '| exists:', fs.existsSync(iconPath),
+    '| empty:', icon.isEmpty(),
+    '| size:', icon.getSize());
+  try {
+    tray = new Tray(icon);
+  } catch (err) {
+    console.error('[tray] 创建失败:', err);
+    return;
+  }
   tray.setToolTip('恒时工作总台');
   tray.on('click', () => showMainWindow());
   tray.on('right-click', () => {
     tray.popUpContextMenu(buildTrayMenu());
   });
+  // 临时诊断日志：确认托盘创建成功，定位后移除
+  console.log('[tray] TRAY_OK');
 }
 
 /* ------------------------------------------------------------------ */
@@ -610,6 +721,24 @@ app.on('before-quit', () => {
   isQuitting = true;
   persistWindowState();
   if (config) configStore.saveConfig(config);
+});
+
+// 退出时清除登录态：清空默认会话的 cookies / localStorage 等存储，
+// 确保下次启动后各应用需重新登录；记忆的用户名存于独立文件（accounts.json），不受影响。
+let loginStateCleared = false;
+app.on('will-quit', (event) => {
+  if (loginStateCleared) return;
+  // 先阻止本次退出，等存储清理完成后再真正退出
+  event.preventDefault();
+  loginStateCleared = true;
+  session.defaultSession
+    .clearStorageData()
+    .catch((err) => {
+      console.error('[main] 退出清除登录态失败:', err);
+    })
+    .finally(() => {
+      app.quit();
+    });
 });
 
 app.on('window-all-closed', () => {
