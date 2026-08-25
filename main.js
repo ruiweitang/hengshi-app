@@ -465,25 +465,18 @@ function buildTrayMenu() {
  */
 function createTray() {
   const iconPath = getTrayIconPath();
-  const icon = nativeImage.createFromPath(iconPath);
-  // 临时诊断日志：排查菜单栏托盘图标不显示问题，定位后移除
-  console.log('[tray] icon path:', iconPath,
-    '| exists:', fs.existsSync(iconPath),
-    '| empty:', icon.isEmpty(),
-    '| size:', icon.getSize());
-  try {
-    tray = new Tray(icon);
-  } catch (err) {
-    console.error('[tray] 创建失败:', err);
+  const trayIcon = nativeImage.createFromPath(iconPath);
+  // 图标加载失败时托盘会创建为“空图标”（菜单栏不可见），此处显式报错便于定位
+  if (trayIcon.isEmpty()) {
+    console.error('[hengshi] 托盘图标加载失败，请检查文件是否存在:', iconPath);
     return;
   }
+  tray = new Tray(trayIcon);
   tray.setToolTip('恒时工作总台');
   tray.on('click', () => showMainWindow());
   tray.on('right-click', () => {
     tray.popUpContextMenu(buildTrayMenu());
   });
-  // 临时诊断日志：确认托盘创建成功，定位后移除
-  console.log('[tray] TRAY_OK');
 }
 
 /* ------------------------------------------------------------------ */
@@ -670,7 +663,13 @@ function registerIpcHandlers() {
 
 // 单实例锁：第二实例启动时唤起已有窗口
 const gotTheLock = app.requestSingleInstanceLock();
+
 if (!gotTheLock) {
+  // 打包版与开发版（npm start）共用同一 userData 目录，单实例锁互斥：
+  // 已有实例在运行时，本实例会立即退出（此时不会创建窗口和托盘图标）。
+  // 输出提示便于在终端中排查"启动后无窗口/无托盘图标"的问题。
+  console.warn('[hengshi] 检测到「恒时工作总台」已在运行，本实例将退出（两实例共用单实例锁）。');
+  console.warn('[hengshi] 如需运行本实例，请先退出已有实例（包括最小化到菜单栏托盘后仍在后台运行的实例）。');
   app.quit();
 } else {
   app.on('second-instance', () => showMainWindow());

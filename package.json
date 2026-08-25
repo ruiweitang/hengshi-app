@@ -8,6 +8,7 @@
   "private": true,
   "scripts": {
     "start": "electron .",
+    "postinstall": "node scripts/fix-dev-bundle-id.js",
     "dist": "electron-builder",
     "dist:mac-arm": "electron-builder --mac --arm64",
     "dist:mac-x64": "electron-builder --mac --x64",
