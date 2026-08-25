@@ -15,9 +15,16 @@ const addAppBtn = document.getElementById('addAppBtn');
 const formErrorEl = document.getElementById('formError');
 const autoStartSwitch = document.getElementById('autoStartSwitch');
 const versionTextEl = document.getElementById('versionText');
+const updateStatusTextEl = document.getElementById('updateStatusText');
+const updateProgressEl = document.getElementById('updateProgress');
+const updateProgressBarEl = document.getElementById('updateProgressBar');
+const checkUpdateBtn = document.getElementById('checkUpdateBtn');
+const installUpdateBtn = document.getElementById('installUpdateBtn');
 
 /** 防抖锁：避免重复提交 */
 let busy = false;
+/** 防抖锁：避免重复触发检查更新 */
+let updateBusy = false;
 
 /**
  * 应用深浅色主题。
@@ -132,6 +139,48 @@ async function refreshApps() {
 }
 
 /**
+ * 根据更新状态对象生成状态展示文案。
+ * @param {Object} s 更新状态对象 {status, version, percent, error}
+ * @returns {string} 状态展示文案
+ */
+function describeUpdateStatus(s) {
+  switch (s.status) {
+    case 'unsupported':
+      return '开发模式下不支持自动更新';
+    case 'checking':
+      return '正在检查更新…';
+    case 'downloading':
+      return `正在下载新版本… ${s.percent || 0}%`;
+    case 'downloaded':
+      return `新版本 v${s.version} 已下载完成，可随时重启安装`;
+    case 'error':
+      return `更新出错：${s.error || '未知错误'}`;
+    default:
+      return `当前已是最新版本（v${s.currentVersion || '-'}）`;
+  }
+}
+
+/**
+ * 渲染「软件更新」区块：状态文案、下载进度条、按钮可用性。
+ * @param {Object} s 更新状态对象（为空时跳过）
+ */
+function renderUpdateState(s) {
+  if (!s) return;
+  updateStatusTextEl.textContent = describeUpdateStatus(s);
+
+  const downloading = s.status === 'downloading';
+  updateProgressEl.hidden = !downloading;
+  if (downloading) {
+    updateProgressBarEl.style.width = `${s.percent || 0}%`;
+  }
+
+  // 检查中 / 下载中禁用「检查更新」，避免重复触发
+  checkUpdateBtn.disabled = s.status === 'checking' || downloading;
+  // 仅当更新已下载完成时显示「立即重启安装」
+  installUpdateBtn.hidden = s.status !== 'downloaded';
+}
+
+/**
  * 初始化设置页：加载数据、绑定交互。
  */
 async function init() {
@@ -139,6 +188,28 @@ async function init() {
   renderAppList(data.apps);
   autoStartSwitch.checked = !!data.openAtLogin;
   versionTextEl.textContent = `版本：${data.version}`;
+
+  // 软件更新（F5.1 / F5.3）：初始状态 + 实时广播 + 按钮交互
+  renderUpdateState(data.updateState);
+  window.settingsAPI.onUpdateStatus(renderUpdateState);
+
+  checkUpdateBtn.addEventListener('click', async () => {
+    if (updateBusy) return;
+    updateBusy = true;
+    checkUpdateBtn.disabled = true;
+    try {
+      await window.settingsAPI.checkUpdate();
+    } finally {
+      // 按钮可用性由状态广播（renderUpdateState）统一恢复
+      updateBusy = false;
+    }
+  });
+
+  installUpdateBtn.addEventListener('click', () => {
+    installUpdateBtn.disabled = true;
+    installUpdateBtn.textContent = '正在重启安装…';
+    window.settingsAPI.installUpdate();
+  });
 
   // 开机自启开关（F6.1）
   autoStartSwitch.addEventListener('change', async () => {

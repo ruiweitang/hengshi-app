@@ -1,6 +1,6 @@
 {
   "name": "hengshi-workstation",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "恒时工作总台 —— All in One 汇总多个恒时优云服 Web 端页面的快捷操作桌面软件",
   "main": "main.js",
   "author": "HengShi",
@@ -29,6 +29,7 @@
     },
     "files": [
       "main.js",
+      "update-manager.js",
       "config-store.js",
       "accounts-store.js",
       "preload.js",
@@ -61,6 +62,13 @@
       "target": [
         {
           "target": "dmg",
+          "arch": [
+            "x64",
+            "arm64"
+          ]
+        },
+        {
+          "target": "zip",
           "arch": [
             "x64",
             "arm64"
@@ -98,5 +106,8 @@
       "repo": "hengshi-app",
       "releaseType": "release"
     }
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.9"
   }
 }

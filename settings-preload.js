@@ -46,5 +46,23 @@ contextBridge.exposeInMainWorld('settingsAPI', {
    * 监听系统深浅色主题变更。
    * @param {Function} cb 回调，参数为 'dark' | 'light'
    */
-  onThemeChanged: (cb) => ipcRenderer.on('theme:changed', (_e, theme) => cb(theme))
+  onThemeChanged: (cb) => ipcRenderer.on('theme:changed', (_e, theme) => cb(theme)),
+
+  /**
+   * 手动检查更新（F5.1，结果由主进程对话框反馈）。
+   * @returns {Promise<Object>} {ok, status, version?, message?}
+   */
+  checkUpdate: () => ipcRenderer.invoke('updater:check'),
+
+  /**
+   * 立即重启安装已下载的更新（F5.3）。
+   * @returns {Promise<Object>} {ok}
+   */
+  installUpdate: () => ipcRenderer.invoke('updater:install'),
+
+  /**
+   * 监听自动更新状态变更广播（检查中/下载进度/已就绪等）。
+   * @param {Function} cb 回调，参数为更新状态对象 {status, version, percent, error, ...}
+   */
+  onUpdateStatus: (cb) => ipcRenderer.on('update:status', (_e, updateState) => cb(updateState))
 });

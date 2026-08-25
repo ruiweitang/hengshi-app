@@ -30,6 +30,7 @@ const path = require('path');
 const { pathToFileURL } = require('url');
 const configStore = require('./config-store');
 const accountsStore = require('./accounts-store');
+const updateManager = require('./update-manager');
 
 /* ------------------------------------------------------------------ */
 /* 全局状态                                                            */
@@ -416,12 +417,12 @@ function buildTrayMenu() {
 
   menu.append(new MenuItem({ type: 'separator' }));
 
-  // 检查更新：打开 GitHub Releases 发布页
+  // 检查更新：走应用内自动更新（F5.1 / F5.3），手动触发带结果反馈
   menu.append(
     new MenuItem({
       label: '检查更新',
       click: () => {
-        shell.openExternal('https://github.com/ruiweitang/hengshi-app/releases');
+        updateManager.checkForUpdates(true);
       }
     })
   );
@@ -544,11 +545,12 @@ function registerIpcHandlers() {
 
   /* ---------- 设置窗口 ---------- */
 
-  // 获取设置页数据
+  // 获取设置页数据（含自动更新实时状态，供「软件更新」区块渲染）
   ipcMain.handle('settings:get', () => ({
     apps: config.apps.map(toDisplayApp),
     openAtLogin: config.openAtLogin,
-    version: app.getVersion()
+    version: app.getVersion(),
+    updateState: updateManager.getUpdateState()
   }));
 
   // 新增自定义应用（F2.5）
@@ -619,6 +621,9 @@ function registerIpcHandlers() {
     notifyDrawerAppsChanged();
     return { ok: true, app: toDisplayApp(appItem) };
   });
+
+  /* ---------- 自动更新（F5.1 / F5.3） ---------- */
+  updateManager.registerUpdateIpc(ipcMain);
 
   // 开机自启开关（F6.1：持久记住）
   ipcMain.handle('autostart:set', (_e, enabled) => {
@@ -701,6 +706,14 @@ if (!gotTheLock) {
     registerIpcHandlers();
     createMainWindow();
     createTray();
+
+    // 自动更新（F5.1 / F5.3）：初始化更新管理器并安排启动自检
+    // 窗口获取器以闭包形式注入，保证窗口重建后仍能取到最新实例
+    updateManager.initUpdater({
+      getMainWindow: () => mainWindow,
+      getSettingsWindow: () => settingsWindow
+    });
+    updateManager.scheduleStartupCheck();
 
     // 深浅色自适应（F2.3）：主题变化推送给抽屉与设置窗口
     nativeTheme.on('updated', () => {

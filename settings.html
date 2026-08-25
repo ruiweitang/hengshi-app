@@ -129,6 +129,27 @@
     .switch input:checked + .slider { background: var(--accent); }
     .switch input:checked + .slider::before { transform: translateX(18px); }
 
+    /* 软件更新（F5.1 / F5.3） */
+    .update-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .update-info { flex: 1; min-width: 0; }
+    .update-status { font-size: 13px; }
+    .update-progress {
+      margin-top: 8px; height: 6px;
+      border-radius: 3px; background: var(--border);
+      overflow: hidden;
+    }
+    .update-progress > div {
+      height: 100%; width: 0;
+      background: var(--accent); border-radius: 3px;
+      transition: width 0.2s ease;
+    }
+    .update-actions { display: flex; gap: 8px; flex: none; }
+    .update-actions button.primary {
+      background: var(--accent); border-color: var(--accent); color: #fff;
+    }
+    .update-actions button.primary:hover { opacity: 0.9; color: #fff; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+
     .about { color: var(--text-muted); font-size: 12px; line-height: 1.8; }
   </style>
 </head>
@@ -158,6 +179,24 @@
         <span class="slider"></span>
       </label>
     </div>
+  </div>
+
+  <!-- 软件更新（F5.1 / F5.3） -->
+  <h2>软件更新</h2>
+  <div class="section">
+    <div class="update-row">
+      <div class="update-info">
+        <div id="updateStatusText" class="update-status">正在获取更新状态…</div>
+        <div id="updateProgress" class="update-progress" hidden>
+          <div id="updateProgressBar"></div>
+        </div>
+      </div>
+      <div class="update-actions">
+        <button id="checkUpdateBtn">检查更新</button>
+        <button id="installUpdateBtn" class="primary" hidden>立即重启安装</button>
+      </div>
+    </div>
+    <div class="hint">应用启动后会自动检查新版本并在后台下载；下载完成后点击「立即重启安装」即可自动完成升级。</div>
   </div>
 
   <!-- 关于 -->
